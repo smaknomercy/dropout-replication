@@ -79,6 +79,7 @@ def main():
     writer = csv.writer(log)
     writer.writerow(["epoch", "train_loss", "train_err", "val_err", "test_err", "time"])
 
+    start = time.time()
     for epoch in range(1, args.epochs + 1):
         t0 = time.time()
         model.train()
@@ -97,8 +98,9 @@ def main():
         dt = time.time() - t0
         writer.writerow([epoch, round(train_loss, 5), train_err, val_err, test_err, round(dt, 1)])
         log.flush()
+        eta = (time.time() - start) / epoch * (args.epochs - epoch)
         print(f"{epoch:4d}  loss {train_loss:.4f}  train {train_err:.2f}  "
-              f"val {val_err:.2f}  test {test_err:.2f}  {dt:.0f}s")
+              f"val {val_err:.2f}  test {test_err:.2f}  {dt:.0f}s  eta {eta / 60:.0f}m")
         if not math.isfinite(train_loss):
             print("diverged, stopping")
             break

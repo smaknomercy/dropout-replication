@@ -1,11 +1,12 @@
 #!/bin/bash
 # Table 9: MNIST regularizers, 784-1024-1024-2048-10, 3 seeds.
-# lr values come from lr_sweep (results/lr_sweep).
+# lr picked by best val error in results/lr_sweep (200 epochs, seed 0).
+# lr >= 0.1 kills the dropout nets (stuck at 90% error), so they get 0.03.
 set -e
-L2_LR=${L2_LR:?set from lr sweep}
-MAXNORM_LR=${MAXNORM_LR:?set from lr sweep}
-DROP_MAXNORM_LR=${DROP_MAXNORM_LR:?set from lr sweep}
-DROP_L2_LR=${DROP_L2_LR:?set from lr sweep}
+L2_LR=${L2_LR:-0.03}
+MAXNORM_LR=${MAXNORM_LR:-0.1}
+DROP_MAXNORM_LR=${DROP_MAXNORM_LR:-0.03}
+DROP_L2_LR=${DROP_L2_LR:-0.03}
 
 OUT=results/table9
 EPOCHS=${EPOCHS:-1000}

@@ -3,8 +3,8 @@
 # Same number of weight updates for every size, so small sets get many epochs.
 # Both nets use max-norm, so the only difference is dropout.
 set -e
-LR=${LR:?maxnorm lr from lr sweep}
-DROP_LR=${DROP_LR:?dropout+maxnorm lr from lr sweep}
+LR=${LR:-0.1}            # max-norm, from lr sweep
+DROP_LR=${DROP_LR:-0.03}  # dropout + max-norm, from lr sweep
 
 OUT=results/data_size
 UPDATES=${UPDATES:-30000}

@@ -1,0 +1,2 @@
+epoch,train_loss,train_err,val_err,test_err,time
+1,nan,90.06,90.47,90.2,9.6

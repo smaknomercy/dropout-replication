@@ -1,0 +1,25 @@
+{
+  "sizes": [
+    784,
+    1024,
+    1024,
+    2048,
+    10
+  ],
+  "dropout_in": 1.0,
+  "dropout_hidden": 1.0,
+  "max_norm": null,
+  "l2": 0.0001,
+  "lr": 0.01,
+  "lr_decay": 1.0,
+  "momentum": 0.95,
+  "batch_size": 100,
+  "epochs": 200,
+  "n_train": null,
+  "seed": 0,
+  "device": "auto",
+  "name": "l2_lr0.01",
+  "out": "results/lr_sweep",
+  "save": false,
+  "eval_every": 1
+}

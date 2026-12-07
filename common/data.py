@@ -1,3 +1,5 @@
+import os
+
 import torch
 from torchvision import datasets
 
@@ -29,6 +31,56 @@ def load_mnist(data_dir=DATA_DIR, n_val=10000, n_train=None, seed=0):
     }
 
 
+def _gcn(X, eps=1e-8):
+    # global contrast normalization, separately for each image and channel
+    X = X - X.mean(dim=(2, 3), keepdim=True)
+    return X / X.std(dim=(2, 3), keepdim=True).clamp(min=eps)
+
+
+def _zca(X, eps):
+    # X: (n, d) float64. returns mean and whitening matrix W, so (X - mean) @ W is white
+    mean = X.mean(0)
+    Xc = X - mean
+    cov = Xc.T @ Xc / len(X)
+    S, U = torch.linalg.eigh(cov)
+    W = U @ torch.diag(1.0 / torch.sqrt(S.clamp(min=0) + eps)) @ U.T
+    return mean.float(), W.float()
+
+
+def load_cifar10(data_dir=DATA_DIR, n_val=5000, zca_eps=1e-2):
+    train = datasets.CIFAR10(data_dir, train=True, download=True)
+    test = datasets.CIFAR10(data_dir, train=False, download=True)
+
+    def to_tensor(ds):
+        X = torch.from_numpy(ds.data).permute(0, 3, 1, 2).float() / 255.0
+        return _gcn(X), torch.tensor(ds.targets)
+
+    X, y = to_tensor(train)
+    X_test, y_test = to_tensor(test)
+
+    # fixed val split (seed 0), same for every run
+    perm = torch.randperm(len(X), generator=torch.Generator().manual_seed(0))
+    val_idx, train_idx = perm[:n_val], perm[n_val:]
+
+    # ZCA is fit on the 45k train part only and cached
+    cache = os.path.join(data_dir, f"cifar10_zca_val{n_val}_eps{zca_eps:g}.pt")
+    if os.path.exists(cache):
+        zca = torch.load(cache)
+    else:
+        mean, W = _zca(X[train_idx].reshape(len(train_idx), -1).double(), zca_eps)
+        zca = {"mean": mean, "W": W}
+        torch.save(zca, cache)
+
+    def whiten(X):
+        return ((X.reshape(len(X), -1) - zca["mean"]) @ zca["W"]).reshape(X.shape)
+
+    return {
+        "train": (whiten(X[train_idx]), y[train_idx]),
+        "val": (whiten(X[val_idx]), y[val_idx]),
+        "test": (whiten(X_test), y_test),
+    }
+
+
 def batches(X, y, batch_size, shuffle=True, generator=None):
     n = len(X)
     idx = torch.randperm(n, generator=generator) if shuffle else torch.arange(n)
@@ -43,3 +95,6 @@ if __name__ == "__main__":
         print(k, tuple(X.shape), tuple(y.shape))
     d = load_mnist(n_train=100, seed=1)
     print("subset", tuple(d["train"][0].shape), d["train"][1].bincount().tolist())
+    d = load_cifar10()
+    for k, (X, y) in d.items():
+        print("cifar", k, tuple(X.shape), tuple(y.shape))

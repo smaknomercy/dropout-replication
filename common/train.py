@@ -51,6 +51,7 @@ def main():
     ap.add_argument("--name", default=None)
     ap.add_argument("--out", default="results")
     ap.add_argument("--save", action="store_true")
+    ap.add_argument("--eval-every", type=int, default=1)
     args = ap.parse_args()
 
     torch.manual_seed(args.seed)
@@ -80,8 +81,8 @@ def main():
     writer.writerow(["epoch", "train_loss", "train_err", "val_err", "test_err", "time"])
 
     start = time.time()
+    t_last, last_epoch = start, 0
     for epoch in range(1, args.epochs + 1):
-        t0 = time.time()
         model.train()
         for xb, yb in batches(X, y, args.batch_size, generator=g):
             loss = F.cross_entropy(model(xb), yb)
@@ -91,11 +92,14 @@ def main():
             if args.max_norm:
                 max_norm_(model, args.max_norm)
         sched.step()
+        if epoch % args.eval_every and epoch != args.epochs:
+            continue
 
         train_err, train_loss = evaluate(model, X, y)
         val_err, _ = evaluate(model, X_val, y_val)
         test_err, _ = evaluate(model, X_test, y_test)
-        dt = time.time() - t0
+        dt = (time.time() - t_last) / (epoch - last_epoch)
+        t_last, last_epoch = time.time(), epoch
         writer.writerow([epoch, round(train_loss, 5), train_err, val_err, test_err, round(dt, 1)])
         log.flush()
         eta = (time.time() - start) / epoch * (args.epochs - epoch)

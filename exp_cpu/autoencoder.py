@@ -113,10 +113,13 @@ def main():
 
     colors = {"no dropout": "#257de0", "dropout": "#f47230"}
     fig, ax = plt.subplots(1, 2, figsize=(10, 3.8))
+    # same bins for both models so the shapes are comparable
+    bins_mean = np.linspace(0, max(a.mean(1).max() for a in acts.values()), 60)
+    bins_all = np.linspace(0, max(a.max() for a in acts.values()), 60)
     for k, a in acts.items():
-        ax[0].hist(a.mean(1), bins=40, color=colors[k], alpha=0.6,
+        ax[0].hist(a.mean(1), bins=bins_mean, color=colors[k], alpha=0.6,
                    label=f"{k} (mean {a.mean():.2f})")
-        ax[1].hist(a.ravel(), bins=60, color=colors[k], alpha=0.6, label=k)
+        ax[1].hist(a.ravel(), bins=bins_all, color=colors[k], alpha=0.6, label=k)
     ax[0].set_xlabel("mean hidden activation per test image")
     ax[0].set_ylabel("count")
     ax[0].set_title("(a) mean activations")

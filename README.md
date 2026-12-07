@@ -14,3 +14,9 @@ Neural Networks from Overfitting", for the AI Fundamentals course at NaUKMA.
     pip install -r requirements.txt
 
 For GPU, install torch with the CUDA build from pytorch.org first.
+
+## Notes
+
+- Dropout probabilities are retention probs (p = 0.5 hidden, 0.8 input), as in the paper.
+- We use inverted dropout (`nn.Dropout`), so no weight scaling at test time.
+- Max-norm is applied to hidden layers after every SGD step.

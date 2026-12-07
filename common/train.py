@@ -1,6 +1,7 @@
 import argparse
 import csv
 import json
+import math
 import os
 import time
 
@@ -98,6 +99,9 @@ def main():
         log.flush()
         print(f"{epoch:4d}  loss {train_loss:.4f}  train {train_err:.2f}  "
               f"val {val_err:.2f}  test {test_err:.2f}  {dt:.0f}s")
+        if not math.isfinite(train_loss):
+            print("diverged, stopping")
+            break
 
     log.close()
     if args.save:

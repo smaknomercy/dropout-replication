@@ -1,5 +1,5 @@
 # Fig. 9: train/test error vs retention prob p, (a) n fixed, (b) pn fixed. Reads results/p_sweep.
-# Errors at the last epoch, mean +- std over all seeds found (fixed_<n|pn>_p<p>_s<seed>.csv).
+# Errors at the epoch with the best val error, mean +- std over all seeds found (fixed_<n|pn>_p<p>_s<seed>.csv).
 import argparse
 import glob
 import json
@@ -24,10 +24,11 @@ def main():
         if not m:
             continue
         df = pd.read_csv(path)
+        best = df.loc[df.val_err.idxmin()]
         cfg = json.load(open(path[:-4] + ".json"))
         rows.append({"kind": "fixed_" + m.group(1), "p": float(m.group(2)), "seed": int(m.group(3)),
                      "sizes": " ".join(map(str, cfg["sizes"][1:-1])), "lr": cfg["lr"],
-                     "train_err": df.train_err.iloc[-1], "test_err": df.test_err.iloc[-1]})
+                     "train_err": best.train_err, "test_err": best.test_err})
     runs = pd.DataFrame(rows)
     res = (runs.groupby(["kind", "p", "sizes", "lr"])
            .agg(train_err=("train_err", "mean"), train_std=("train_err", "std"),

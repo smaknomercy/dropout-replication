@@ -34,7 +34,7 @@ Test error, %, at the epoch with the best validation error.
 | + dropout in all layers | 12.61 | 14.58 | 15.43 ± 0.20 |
 
 - Same order as in the paper.
-- Dropout in all layers cuts the error by 19.4% relative to no dropout, the paper gets 19.2%.
+- Dropout in all layers cuts the error by 19.5% relative to no dropout, the paper gets 19.2%.
 - Dropout only in the FC layers helps much less than in the paper (0.4 vs 1.3 points).
 - Absolute errors are about 3 points higher, we train for 100 epochs only.
 

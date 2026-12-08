@@ -47,6 +47,20 @@ def _zca(X, eps):
     return mean.float(), W.float()
 
 
+def _zca_path(data_dir, n_val, zca_eps):
+    return os.path.join(data_dir, f"cifar10_zca_val{n_val}_eps{zca_eps:g}.pt")
+
+
+def _whiten(X, zca):
+    return ((X.reshape(len(X), -1) - zca["mean"]) @ zca["W"]).reshape(X.shape)
+
+
+def preprocess_like_cifar10(X, data_dir=DATA_DIR, n_val=5000, zca_eps=1e-2):
+    # X: uint8 images (n, 3, 32, 32), e.g. SVHN for OOD tests. Same GCN + the CIFAR-10 ZCA
+    zca = torch.load(_zca_path(data_dir, n_val, zca_eps))
+    return _whiten(_gcn(torch.as_tensor(X).float() / 255.0), zca)
+
+
 def load_cifar10(data_dir=DATA_DIR, n_val=5000, zca_eps=1e-2):
     train = datasets.CIFAR10(data_dir, train=True, download=True)
     test = datasets.CIFAR10(data_dir, train=False, download=True)
@@ -63,7 +77,7 @@ def load_cifar10(data_dir=DATA_DIR, n_val=5000, zca_eps=1e-2):
     val_idx, train_idx = perm[:n_val], perm[n_val:]
 
     # ZCA is fit on the 45k train part only and cached
-    cache = os.path.join(data_dir, f"cifar10_zca_val{n_val}_eps{zca_eps:g}.pt")
+    cache = _zca_path(data_dir, n_val, zca_eps)
     if os.path.exists(cache):
         zca = torch.load(cache)
     else:
@@ -71,13 +85,10 @@ def load_cifar10(data_dir=DATA_DIR, n_val=5000, zca_eps=1e-2):
         zca = {"mean": mean, "W": W}
         torch.save(zca, cache)
 
-    def whiten(X):
-        return ((X.reshape(len(X), -1) - zca["mean"]) @ zca["W"]).reshape(X.shape)
-
     return {
-        "train": (whiten(X[train_idx]), y[train_idx]),
-        "val": (whiten(X[val_idx]), y[val_idx]),
-        "test": (whiten(X_test), y_test),
+        "train": (_whiten(X[train_idx], zca), y[train_idx]),
+        "val": (_whiten(X[val_idx], zca), y[val_idx]),
+        "test": (_whiten(X_test, zca), y_test),
     }
 
 

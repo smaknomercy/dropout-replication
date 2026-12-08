@@ -57,22 +57,37 @@ Not part of the paper (Gal & Ghahramani, 2016). Nets from Table 4, T = 20 stocha
 
 ## Fig. 9: choosing p (GPU)
 
-MNIST, hidden-layer dropout only (no input dropout), max-norm 2, momentum 0.95, 100 epochs, 1 seed.
-lr picked separately for every run with a 20-epoch sweep over {0.001, 0.003, 0.01, 0.03}, because p = 0.1 collapses to chance with lr 0.03.
-Errors at the last epoch, as in `report/figures/p_sweep.png` (`results/p_sweep/summary.csv`).
+MNIST, hidden-layer dropout only (no input dropout), max-norm 2, momentum 0.95, 100 epochs, 3 seeds.
+lr picked separately for every p with a 20-epoch sweep over {0.001, 0.003, 0.01, 0.03} on seed 0 and reused for seeds 1 and 2, because p = 0.1 collapses to chance with lr 0.03.
+Errors at the last epoch, mean ± std (`report/figures/p_sweep.png`, `results/p_sweep/summary.csv`).
 
 | p | (a) n fixed: lr | train, % | test, % | (b) pn fixed: widths | lr | train, % | test, % |
 |---|---|---|---|---|---|---|---|
-| 0.1 | 0.003 | 2.91 | 4.09 | 2560-2560-5120 | 0.003 | 1.61 | 2.97 |
-| 0.3 | 0.01 | 0.02 | 1.42 | 853-853-1707 | 0.01 | 0.06 | 1.67 |
-| 0.5 | 0.01 | 0.00 | 1.44 | 512-512-1024 | 0.03 | 0.15 | 1.65 |
-| 0.7 | 0.01 | 0.02 | 1.64 | 366-366-731 | 0.01 | 0.00 | 1.50 |
-| 0.9 | 0.03 | 0.00 | 1.48 | 284-284-569 | 0.01 | 0.02 | 1.58 |
+| 0.1 | 0.003 | 2.91 | 4.19 ± 0.09 | 2560-2560-5120 | 0.003 | 1.63 | 2.97 ± 0.07 |
+| 0.3 | 0.01 | 0.02 | 1.40 ± 0.05 | 853-853-1707 | 0.01 | 0.06 | 1.65 ± 0.04 |
+| 0.5 | 0.01 | 0.00 | 1.41 ± 0.03 | 512-512-1024 | 0.03 | 0.19 | 1.71 ± 0.07 |
+| 0.7 | 0.01 | 0.01 | 1.57 ± 0.07 | 366-366-731 | 0.01 | 0.00 | 1.52 ± 0.07 |
+| 0.9 | 0.03 | 0.00 | 1.44 ± 0.04 | 284-284-569 | 0.01 | 0.01 | 1.64 ± 0.09 |
 
-- (a) With n fixed, small p underfits: at p = 0.1 even the train error is 2.9%. For p ≥ 0.3 the test error stays around 1.4–1.6%, a flat region like in the paper.
-- (b) Keeping pn fixed makes the p = 0.1 net wider and brings its test error down from 4.09% to 2.97% (paper: 2.7% to 1.7%).
-- With one seed the differences between p = 0.3…0.9 (≈ 0.2%) are within noise, so we can't confirm the optimum near p ≈ 0.6 that the paper reports for (b).
-- The p = 0.1 nets were still improving at epoch 100 (best val at the last epoch), so they are probably undertrained.
+- (a) With n fixed, small p underfits: at p = 0.1 even the train error is 2.9%. For p from 0.3 to 0.9 the test error stays within 0.2 points, a flat region like in the paper.
+- (b) Keeping pn fixed makes the p = 0.1 net wider and brings its test error down from 4.19% to 2.97% (paper: 2.7% to 1.7%).
+- We don't claim a best p on the plateau. The small bumps there seem to follow the lr rather than p: in (a) p = 0.7 is worse on all seeds but got lr 0.01 while p = 0.9 got 0.03; in (b) p = 0.5 is the only one with lr 0.03 and the only one that doesn't fit the train set.
+- The p = 0.1 nets were still improving at epoch 100, so they are probably undertrained.
+
+## Table 10: Bernoulli vs Gaussian dropout (GPU)
+
+Gaussian dropout multiplies activations by N(1, σ²), σ² = (1 − p)/p, which has the same variance as Bernoulli dropout with the same p. Same lr and settings as the Bernoulli nets.
+MNIST: 784-1024-1024-10, input 0.8 / hidden 0.5, max-norm 2, lr 0.03, 300 epochs, 5 seeds. CIFAR-10: the "all layers" net from Table 4, 3 seeds (Bernoulli runs are the Table 4 ones).
+Test error, %, at the epoch with the best validation error, mean ± std (`results/gaussian_mnist/summary.csv`).
+
+| | Paper, Bernoulli | Paper, Gaussian | Ours, Bernoulli | Ours, Gaussian |
+|---|---|---|---|---|
+| MNIST | 1.08 ± 0.04 | 0.95 ± 0.04 | 1.33 ± 0.09 | 1.35 ± 0.06 |
+| CIFAR-10 | 12.6 ± 0.1 | 12.5 ± 0.1 | 15.43 ± 0.20 | 15.59 ± 0.39 |
+
+- Not reproduced: in our runs Gaussian dropout is as good as Bernoulli, not better. Both differences are well within the seed-to-seed spread.
+- On CIFAR-10 the paper's own gap (0.1) is the size of its error bars, so it's not surprising we don't see it.
+- On MNIST our nets are again weaker than the paper's (1.33 vs 1.08 for Bernoulli), trained for 300 epochs only; the paper's 0.13 gap might need longer training to show up.
 
 ## Fig. 10: training set size (CPU)
 
@@ -128,5 +143,6 @@ Synthetic data, n = 1000, d = 20, feature scales from 0.3 to 3, p = 0.5 (`report
 - Learning rates are not given in the paper, we picked them on the validation set (`results/lr_sweep`, 200 epochs, one seed). Dropout nets diverged for lr ≥ 0.1, so all of them use 0.03.
 - Table 9: 500k updates instead of 1M, only 4 of the 6 methods (no L1, no KL-sparsity).
 - Autoencoder: optimizer and number of epochs are not given in the paper, we used Adam for 50 epochs.
-- Fig. 9: lr tuned per p, 100 epochs, one seed, 5 values of p instead of 9.
+- Fig. 9: lr tuned per p (on seed 0), 100 epochs, 3 seeds, 5 values of p instead of 9.
+- Table 10: 300 epochs on MNIST, lr not re-tuned for Gaussian dropout.
 - Fig. 11: the paper doesn't say which net it used, we used the dropout + max-norm net from Table 9.

@@ -18,7 +18,7 @@
   "n_train": 500,
   "seed": 0,
   "device": "auto",
-  "name": "nodrop_n500",
+  "name": "nodrop_n500_s0",
   "out": "results/data_size",
   "save": false,
   "eval_every": 120

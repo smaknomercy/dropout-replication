@@ -18,7 +18,7 @@
   "n_train": 5000,
   "seed": 0,
   "device": "auto",
-  "name": "drop_n5000",
+  "name": "drop_n5000_s0",
   "out": "results/data_size",
   "save": false,
   "eval_every": 12

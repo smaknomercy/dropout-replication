@@ -1,0 +1,4 @@
+method,val_mean,test_mean,test_std,seeds,paper
+l2_decay,1.57,1.57,,1,1.62
+dropout_maxnorm_const,1.2,1.4,,1,1.05
+dropout_maxnorm_decay,1.11,1.04,,1,1.05

@@ -12,7 +12,7 @@ Test error, %, at the epoch with the best validation error, mean over seeds.
 
 | Experiment | Paper | Ours | Reproduced |
 |---|---|---|---|
-| Table 9, MNIST: L2 → dropout + max-norm | 1.62 → 1.05 | 1.35 → 1.34 | partly |
+| Table 9, MNIST: L2 → dropout + max-norm | 1.62 → 1.05 | 1.35 → 1.04 (lr decay, 1M updates, 1 seed) | yes |
 | Table 4, CIFAR-10: no dropout → FC only → all layers | 15.60 → 14.32 → 12.61 | 19.15 → 18.78 → 15.43 | yes |
 | Fig. 9, choosing p: plateau, wider nets for small p | plateau 0.4–0.8 | plateau 0.3–0.9 | yes |
 | Fig. 10, training set size: gain at 100 examples | none | 37.6 → 24.0 | no |
@@ -29,6 +29,10 @@ Extension: MC dropout on CIFAR-10 (`exp_gpu/mc_dropout.py`).
 <img src="report/figures/table4.png" width="49%" alt="Table 4: CIFAR-10 test error, paper vs ours">
 <img src="report/figures/table9.png" width="49%" alt="Table 9: MNIST test error, paper vs ours">
 </p>
+
+Table 9 above is 1000 epochs with a constant lr. With 2000 epochs and lr decay dropout + max-norm reaches the paper's 1.05:
+
+<img src="report/figures/table9_long.png" width="80%" alt="Table 9 long runs: test error over 2000 epochs with and without lr decay">
 
 Fig. 9, choosing p: small p underfits, a wider net fixes it.
 
@@ -69,6 +73,7 @@ All scripts run from the repo root; datasets are downloaded to `data/`.
 |---|---|---|
 | lr sweep for Table 9 | `./exp_cpu/lr_sweep.sh` | `results/lr_sweep` |
 | Table 9 | `./exp_cpu/table9.sh`, then `python exp_cpu/table9_summary.py` | `results/table9` |
+| Table 9, long runs with lr decay | `./exp_cpu/table9_long.sh`, then `python exp_cpu/table9_summary.py results/table9_long` | `results/table9_long` |
 | Fig. 10 | `SEEDS="0 1 2" ./exp_cpu/data_size.sh`, then `python exp_cpu/plot_data_size.py` | `results/data_size` |
 | Fig. 11 (needs the Table 9 checkpoints) | `python -m exp_cpu.mc_vs_scaling` | `results/mc_vs_scaling` |
 | Figs 7–8 | `python -m exp_cpu.autoencoder` | `results/autoencoder` |

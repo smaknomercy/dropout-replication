@@ -18,8 +18,24 @@ Run `python exp_cpu/table9_summary.py` to rebuild.
 - Dropout + max-norm has the lowest validation error for every seed (1.25–1.28 vs 1.39–1.42 for L2), which matches the paper.
 - On the test set the gap mostly disappears: 1.34 vs 1.35. With 10k test images one standard error is about 0.11%, so the methods are within noise of each other on test.
 - Our L2 baseline is much stronger than in the paper (1.35 vs 1.62), our dropout nets are weaker (1.34 vs 1.05).
-- Likely reasons: dropout nets were still improving late (best epochs 660–945 of 1000), so they need the full 1M updates; lr ≥ 0.1 made the dropout nets collapse to chance, so they got lr 0.03 with no lr decay or momentum schedule, while the paper recommends a 10–100× larger lr for dropout.
+- Likely reasons: dropout nets were still improving late (best epochs 660–945 of 1000), so they need the full 1M updates; lr ≥ 0.1 made the dropout nets collapse to chance, so they got lr 0.03 with no lr decay or momentum schedule, while the paper recommends a 10–100× larger lr for dropout. The long runs below confirm this.
 - Max-norm without dropout is noisy across seeds (1.27–1.61), lr 0.1 is probably too high for it.
+
+### Long runs: 2000 epochs, lr decay (Colab T4)
+
+Same net, 2000 epochs (1M updates, as in the paper), seed 0 only. lr decay multiplies the lr by 0.998 after every epoch (0.03 → 0.0005).
+Run `./exp_cpu/table9_long.sh`, then `python exp_cpu/table9_summary.py results/table9_long`.
+
+| Method | Paper | Best epoch | Ours (val) | Ours (test) |
+|---|---|---|---|---|
+| Dropout + max-norm, lr decay | 1.05 | 780 | 1.11 | 1.04 |
+| Dropout + max-norm, constant lr | 1.05 | 1090 | 1.20 | 1.40 |
+| L2, lr decay | 1.62 | 350 | 1.57 | 1.57 |
+
+- With lr decay and 1M updates dropout + max-norm reaches the paper's number: 1.04 vs 1.05. By the end of training the test error is 0.98.
+- With a constant lr the same net stays at about 1.4 even after 2000 epochs, so the lr decay is what makes the difference, not just the length.
+- L2 does not gain from longer training: it fits the training set by epoch 20 and overfits after epoch ~350. Its best result is still the 1.35 from the 1000-epoch runs.
+- So the paper's Table 9 ranking (dropout + max-norm best, about 0.3 points below L2) holds once the dropout net is trained the way it needs. One seed, so the 1.04 has an uncertainty of about ±0.1 (`report/figures/table9_long.png`).
 
 ## Table 4: CIFAR-10 (GPU)
 
@@ -141,7 +157,7 @@ Synthetic data, n = 1000, d = 20, feature scales from 0.3 to 3, p = 0.5 (`report
 
 - Inverted dropout instead of scaling weights by p at test time (equivalent).
 - Learning rates are not given in the paper, we picked them on the validation set (`results/lr_sweep`, 200 epochs, one seed). Dropout nets diverged for lr ≥ 0.1, so all of them use 0.03.
-- Table 9: 500k updates instead of 1M, only 4 of the 6 methods (no L1, no KL-sparsity).
+- Table 9: 500k updates instead of 1M and a constant lr in the main runs (the long runs use 1M updates and lr decay, one seed), only 4 of the 6 methods (no L1, no KL-sparsity).
 - Autoencoder: optimizer and number of epochs are not given in the paper, we used Adam for 50 epochs.
 - Fig. 9: lr tuned per p (on seed 0), 100 epochs, 3 seeds, 5 values of p instead of 9.
 - Table 10: 300 epochs on MNIST, lr not re-tuned for Gaussian dropout.

@@ -52,6 +52,8 @@ def main():
     ap.add_argument("--out", default="results")
     ap.add_argument("--save", action="store_true")
     ap.add_argument("--eval-every", type=int, default=1)
+    ap.add_argument("--ckpt", default=None, help="checkpoint file, resume from it if it exists")
+    ap.add_argument("--ckpt-every", type=int, default=50)
     args = ap.parse_args()
 
     torch.manual_seed(args.seed)
@@ -76,13 +78,34 @@ def main():
     sched = torch.optim.lr_scheduler.ExponentialLR(opt, args.lr_decay)
     g = torch.Generator().manual_seed(args.seed)
 
-    log = open(os.path.join(args.out, name + ".csv"), "w", newline="")
+    start_epoch = 1
+    if args.ckpt and os.path.exists(args.ckpt):
+        ck = torch.load(args.ckpt, map_location="cpu", weights_only=False)
+        model.load_state_dict(ck["model"])
+        opt.load_state_dict(ck["opt"])
+        sched.load_state_dict(ck["sched"])
+        g.set_state(ck["gen"])
+        torch.set_rng_state(ck["rng"])
+        if device.type == "cuda":
+            torch.cuda.set_rng_state(ck["cuda_rng"])
+        start_epoch = ck["epoch"] + 1
+        print(f"resumed from epoch {ck['epoch']}", flush=True)
+
+    # on resume keep the csv rows up to the checkpoint, the rest is redone
+    csv_path = os.path.join(args.out, name + ".csv")
+    rows = []
+    if start_epoch > 1 and os.path.exists(csv_path):
+        with open(csv_path) as f:
+            rows = [r for r in list(csv.reader(f))[1:] if int(r[0]) < start_epoch]
+    log = open(csv_path, "w", newline="")
     writer = csv.writer(log)
     writer.writerow(["epoch", "train_loss", "train_err", "val_err", "test_err", "time"])
+    writer.writerows(rows)
+    log.flush()
 
     start = time.time()
-    t_last, last_epoch = start, 0
-    for epoch in range(1, args.epochs + 1):
+    t_last, last_epoch = start, start_epoch - 1
+    for epoch in range(start_epoch, args.epochs + 1):
         model.train()
         for xb, yb in batches(X, y, args.batch_size, generator=g):
             loss = F.cross_entropy(model(xb), yb)
@@ -92,6 +115,13 @@ def main():
             if args.max_norm:
                 max_norm_(model, args.max_norm)
         sched.step()
+        if args.ckpt and (epoch % args.ckpt_every == 0 or epoch == args.epochs):
+            ck = {"epoch": epoch, "model": model.state_dict(), "opt": opt.state_dict(),
+                  "sched": sched.state_dict(), "gen": g.get_state(), "rng": torch.get_rng_state()}
+            if device.type == "cuda":
+                ck["cuda_rng"] = torch.cuda.get_rng_state()
+            torch.save(ck, args.ckpt + ".tmp")
+            os.replace(args.ckpt + ".tmp", args.ckpt)
         if epoch % args.eval_every and epoch != args.epochs:
             continue
 
@@ -102,11 +132,11 @@ def main():
         t_last, last_epoch = time.time(), epoch
         writer.writerow([epoch, round(train_loss, 5), train_err, val_err, test_err, round(dt, 1)])
         log.flush()
-        eta = (time.time() - start) / epoch * (args.epochs - epoch)
+        eta = (time.time() - start) / (epoch - start_epoch + 1) * (args.epochs - epoch)
         print(f"{epoch:4d}  loss {train_loss:.4f}  train {train_err:.2f}  "
-              f"val {val_err:.2f}  test {test_err:.2f}  {dt:.0f}s  eta {eta / 60:.0f}m")
+              f"val {val_err:.2f}  test {test_err:.2f}  {dt:.0f}s  eta {eta / 60:.0f}m", flush=True)
         if not math.isfinite(train_loss):
-            print("diverged, stopping")
+            print("diverged, stopping", flush=True)
             break
 
     log.close()

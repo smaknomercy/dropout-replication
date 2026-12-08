@@ -23,11 +23,37 @@ Run `python exp_cpu/table9_summary.py` to rebuild.
 
 ## Table 4: CIFAR-10 (GPU)
 
-| Model | Paper | Ours |
+Conv 96-128-256 (5×5, max-pool 3×3/2), FC 2048-2048, GCN + ZCA, max-norm 4, momentum 0.95.
+lr picked per variant with a short sweep (`results/cifar_lr_sweep`), then 3 seeds × 100 epochs.
+Test error, %, at the epoch with the best validation error.
+
+| Model | Paper | Ours (val) | Ours (test) |
+|---|---|---|---|
+| Conv net + max pooling | 15.60 | 18.47 | 19.15 ± 0.77 |
+| + dropout in FC layers | 14.32 | 18.01 | 18.78 ± 0.25 |
+| + dropout in all layers | 12.61 | 14.58 | 15.43 ± 0.20 |
+
+- Same order as in the paper.
+- Dropout in all layers cuts the error by 19.4% relative to no dropout, the paper gets 19.2%.
+- Dropout only in the FC layers helps much less than in the paper (0.4 vs 1.3 points).
+- Absolute errors are about 3 points higher, we train for 100 epochs only.
+
+## MC dropout on CIFAR-10 (extension, GPU)
+
+Not part of the paper (Gal & Ghahramani, 2016). Nets from Table 4, T = 20 stochastic passes, SVHN test set as out-of-distribution data. Mean over 3 seeds (`results/mc_dropout`, `report/figures/mc_dropout_cifar.png`).
+
+| | Dropout in all layers | Dropout in FC only |
 |---|---|---|
-| Conv net + max pooling | 15.60 | – |
-| + dropout in FC layers | 14.32 | – |
-| + dropout in all layers | 12.61 | – |
+| Test error, weight scaling, % | 15.75 | 18.56 |
+| Test error, MC (T = 20), % | 15.76 | 18.58 |
+| AUROC errors vs correct, plain entropy | 0.88 | 0.86 |
+| AUROC errors vs correct, MC entropy | 0.87 | 0.86 |
+| AUROC SVHN vs CIFAR, plain entropy | 0.73 | 0.73 |
+| AUROC SVHN vs CIFAR, MC mutual information | 0.72 | 0.75 |
+
+- MC averaging does not change accuracy.
+- Uncertainty is meaningful: entropy is about 3× higher on wrong predictions than on correct ones, and higher on SVHN than on CIFAR.
+- But MC dropout is not clearly better than the entropy of a single deterministic pass. It only helps a little for OOD detection in the FC-only net.
 
 ## Fig. 9: choosing p (GPU)
 
@@ -39,7 +65,13 @@ Run `python exp_cpu/table9_summary.py` to rebuild.
 
 ## Fig. 11: Monte Carlo vs weight scaling (CPU)
 
-– (`report/figures/mc_vs_scaling.png`)
+Dropout + max-norm net from Table 9 (seed 0, after 1000 epochs), 5 repeats per k (`report/figures/mc_vs_scaling.png`).
+
+| k | 1 | 2 | 5 | 10 | 20 | 50 | 100 |
+|---|---|---|---|---|---|---|---|
+| MC test error, % | 2.69 | 2.01 | 1.63 | 1.47 | 1.38 | 1.34 | 1.33 |
+
+Weight scaling: 1.38%. Monte Carlo averaging catches up with weight scaling at k ≈ 20 and is slightly better after that (1.33% at k = 100). The paper reports the same picture with the crossing around k ≈ 50.
 
 ## Figs 7-8: autoencoder features and sparsity (CPU)
 

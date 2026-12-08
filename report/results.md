@@ -76,19 +76,19 @@ Errors at the last epoch, as in `report/figures/p_sweep.png` (`results/p_sweep/s
 
 ## Fig. 10: training set size (CPU)
 
-784-1024-1024-2048-10, max-norm 2 for both nets, dropout 0.8 input / 0.5 hidden, 30k updates for every size, 1 seed.
-Test error, %, at the epoch with the best validation error (`report/figures/data_size.png`, `results/data_size/summary.csv`).
+784-1024-1024-2048-10, max-norm 2 for both nets, dropout 0.8 input / 0.5 hidden, 30k updates for every size, 3 seeds (each seed is also a different random training subset).
+Test error, %, at the epoch with the best validation error, mean ± std (`report/figures/data_size.png`, `results/data_size/summary.csv`).
 
 | Train size | 100 | 500 | 1K | 5K | 10K | 50K |
 |---|---|---|---|---|---|---|
-| No dropout | 35.51 | 11.83 | 8.95 | 3.96 | 2.86 | 1.66 |
-| Dropout | 24.92 | 7.38 | 6.01 | 3.25 | 2.42 | 1.48 |
-| Gain, points | 10.6 | 4.5 | 2.9 | 0.7 | 0.4 | 0.2 |
-| Gain, relative | 30% | 38% | 33% | 18% | 15% | 11% |
+| No dropout | 37.6 ± 3.5 | 12.8 ± 1.1 | 9.01 ± 0.29 | 4.05 ± 0.13 | 2.89 ± 0.07 | 1.74 ± 0.17 |
+| Dropout | 24.0 ± 0.8 | 8.32 ± 0.82 | 6.25 ± 0.40 | 3.23 ± 0.21 | 2.49 ± 0.11 | 1.56 ± 0.07 |
+| Gain, points | 13.6 ± 3.8 | 4.5 ± 0.8 | 2.8 ± 0.2 | 0.8 ± 0.1 | 0.4 ± 0.0 | 0.2 ± 0.2 |
+| Gain, relative | 36% | 35% | 31% | 20% | 14% | 11% |
 
 - Dropout helps for every size, and the relative gain goes down as the training set grows, which matches the paper for sizes above 1K.
-- Not reproduced: the paper sees no gain for the smallest sets (100 and 500), we get the biggest gain there.
-- Possible reasons: we use input dropout (0.8), which works like data augmentation and should matter most for tiny sets; both nets are early-stopped on a 10K validation set, which is much larger than the training set for n = 100 and 500. One seed and one random subset per size, so the small-n numbers are noisy.
+- Not reproduced: the paper sees no gain for the smallest sets (100 and 500), we get the biggest gain there, and it holds on all 3 seeds / subsets.
+- Possible reasons: we use input dropout (0.8), which works like data augmentation and should matter most for tiny sets; both nets are early-stopped on a 10K validation set, which is much larger than the training set for n = 100 and 500. Without dropout the n = 100 result also depends a lot on the subset (std 3.5), with dropout much less (0.8).
 
 ## Fig. 11: Monte Carlo vs weight scaling (CPU)
 

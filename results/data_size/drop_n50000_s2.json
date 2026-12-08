@@ -1,0 +1,25 @@
+{
+  "sizes": [
+    784,
+    1024,
+    1024,
+    2048,
+    10
+  ],
+  "dropout_in": 0.8,
+  "dropout_hidden": 0.5,
+  "max_norm": 2.0,
+  "l2": 0.0,
+  "lr": 0.03,
+  "lr_decay": 1.0,
+  "momentum": 0.95,
+  "batch_size": 100,
+  "epochs": 60,
+  "n_train": 50000,
+  "seed": 2,
+  "device": "auto",
+  "name": "drop_n50000_s2",
+  "out": "results/data_size",
+  "save": false,
+  "eval_every": 1
+}

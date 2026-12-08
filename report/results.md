@@ -59,18 +59,18 @@ Not part of the paper (Gal & Ghahramani, 2016). Nets from Table 4, T = 20 stocha
 
 MNIST, hidden-layer dropout only (no input dropout), max-norm 2, momentum 0.95, 100 epochs, 3 seeds.
 lr picked separately for every p with a 20-epoch sweep over {0.001, 0.003, 0.01, 0.03} on seed 0 and reused for seeds 1 and 2, because p = 0.1 collapses to chance with lr 0.03.
-Errors at the last epoch, mean ± std (`report/figures/p_sweep.png`, `results/p_sweep/summary.csv`).
+Test error, %, at the epoch with the best validation error, mean ± std (`report/figures/p_sweep.png`, `results/p_sweep/summary.csv`).
 
 | p | (a) n fixed: lr | train, % | test, % | (b) pn fixed: widths | lr | train, % | test, % |
 |---|---|---|---|---|---|---|---|
-| 0.1 | 0.003 | 2.91 | 4.19 ± 0.09 | 2560-2560-5120 | 0.003 | 1.63 | 2.97 ± 0.07 |
-| 0.3 | 0.01 | 0.02 | 1.40 ± 0.05 | 853-853-1707 | 0.01 | 0.06 | 1.65 ± 0.04 |
-| 0.5 | 0.01 | 0.00 | 1.41 ± 0.03 | 512-512-1024 | 0.03 | 0.19 | 1.71 ± 0.07 |
-| 0.7 | 0.01 | 0.01 | 1.57 ± 0.07 | 366-366-731 | 0.01 | 0.00 | 1.52 ± 0.07 |
-| 0.9 | 0.03 | 0.00 | 1.44 ± 0.04 | 284-284-569 | 0.01 | 0.01 | 1.64 ± 0.09 |
+| 0.1 | 0.003 | 3.00 | 4.18 ± 0.08 | 2560-2560-5120 | 0.003 | 1.63 | 2.97 ± 0.07 |
+| 0.3 | 0.01 | 0.03 | 1.42 ± 0.08 | 853-853-1707 | 0.01 | 0.14 | 1.58 ± 0.02 |
+| 0.5 | 0.01 | 0.00 | 1.37 ± 0.03 | 512-512-1024 | 0.03 | 0.20 | 1.77 ± 0.12 |
+| 0.7 | 0.01 | 0.00 | 1.49 ± 0.01 | 366-366-731 | 0.01 | 0.00 | 1.48 ± 0.03 |
+| 0.9 | 0.03 | 0.00 | 1.38 ± 0.04 | 284-284-569 | 0.01 | 0.01 | 1.67 ± 0.08 |
 
-- (a) With n fixed, small p underfits: at p = 0.1 even the train error is 2.9%. For p from 0.3 to 0.9 the test error stays within 0.2 points, a flat region like in the paper.
-- (b) Keeping pn fixed makes the p = 0.1 net wider and brings its test error down from 4.19% to 2.97% (paper: 2.7% to 1.7%).
+- (a) With n fixed, small p underfits: at p = 0.1 even the train error is 3.0%. For p from 0.3 to 0.9 the test error stays within about 0.1 points, a flat region like in the paper.
+- (b) Keeping pn fixed makes the p = 0.1 net wider and brings its test error down from 4.18% to 2.97% (paper: 2.7% to 1.7%).
 - We don't claim a best p on the plateau. The small bumps there seem to follow the lr rather than p: in (a) p = 0.7 is worse on all seeds but got lr 0.01 while p = 0.9 got 0.03; in (b) p = 0.5 is the only one with lr 0.03 and the only one that doesn't fit the train set.
 - The p = 0.1 nets were still improving at epoch 100, so they are probably undertrained.
 

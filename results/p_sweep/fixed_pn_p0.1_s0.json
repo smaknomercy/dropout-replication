@@ -1,0 +1,25 @@
+{
+  "sizes": [
+    784,
+    2560,
+    2560,
+    5120,
+    10
+  ],
+  "dropout_in": 1.0,
+  "dropout_hidden": 0.1,
+  "max_norm": 2.0,
+  "l2": 0.0,
+  "lr": 0.003,
+  "lr_decay": 1.0,
+  "momentum": 0.95,
+  "batch_size": 100,
+  "epochs": 100,
+  "n_train": null,
+  "seed": 0,
+  "device": "auto",
+  "name": "fixed_pn_p0.1_s0",
+  "out": "results/p_sweep",
+  "save": false,
+  "eval_every": 5
+}

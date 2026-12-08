@@ -3,16 +3,18 @@
 # (a) n fixed: 784-2048-2048-2048-10.  (b) pn fixed: pn = 256, 256, 512, so width = pn / p.
 # max-norm 2 and momentum 0.95 as in table9.sh. One lr does not fit all p
 # (p = 0.1 collapses to 90% error with lr 0.03), so lr is picked per run by val error
-# after a short run. Finished runs are skipped, so the script can be restarted.
+# after a short run on seed LR_SEED (other seeds reuse that lr, no new sweep).
+# Finished runs are skipped, so the script can be restarted.
 set -e
 LRS=${LRS:-"0.001 0.003 0.01 0.03"}
 MAX_NORM=${MAX_NORM:-2}
 SWEEP_EPOCHS=${SWEEP_EPOCHS:-20}
 EPOCHS=${EPOCHS:-100}
 SEED=${SEED:-0}
+LR_SEED=${LR_SEED:-0}
 OUT=results/p_sweep
 SWEEP_OUT=results/p_sweep_lr
-COMMON="--momentum 0.95 --max-norm $MAX_NORM --seed $SEED"
+COMMON="--momentum 0.95 --max-norm $MAX_NORM"
 
 run() {
   out=$1; name=$2; epochs=$3; shift 3
@@ -40,12 +42,12 @@ for p in 0.1 0.3 0.5 0.7 0.9; do
   w3=$(python -c "print(round(512 / $p))")
   for kind in fixed_n fixed_pn; do
     if [ $kind = fixed_n ]; then sizes="784 2048 2048 2048 10"; else sizes="784 $w1 $w1 $w3 10"; fi
-    prefix=${kind}_p${p}_s$SEED
+    sweep=${kind}_p${p}_s$LR_SEED
     for lr in $LRS; do
-      run $SWEEP_OUT ${prefix}_lr$lr $SWEEP_EPOCHS --sizes $sizes --dropout-hidden $p --lr $lr
+      run $SWEEP_OUT ${sweep}_lr$lr $SWEEP_EPOCHS --sizes $sizes --dropout-hidden $p --lr $lr --seed $LR_SEED
     done
-    lr=$(best_lr $prefix)
-    run $OUT $prefix $EPOCHS --sizes $sizes --dropout-hidden $p --lr $lr
+    lr=$(best_lr $sweep)
+    run $OUT ${kind}_p${p}_s$SEED $EPOCHS --sizes $sizes --dropout-hidden $p --lr $lr --seed $SEED
   done
 done
 

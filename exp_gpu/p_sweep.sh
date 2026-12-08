@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fig. 9: effect of the retention prob p of hidden units (no input dropout), 1 seed.
+# Fig. 9: effect of the retention prob p of hidden units (no input dropout), one seed per call (SEED).
 # (a) n fixed: 784-2048-2048-2048-10.  (b) pn fixed: pn = 256, 256, 512, so width = pn / p.
 # max-norm 2 and momentum 0.95 as in table9.sh. One lr does not fit all p
 # (p = 0.1 collapses to 90% error with lr 0.03), so lr is picked per run by val error

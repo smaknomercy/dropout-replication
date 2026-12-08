@@ -1,4 +1,4 @@
-# B4: MC dropout on the trained CIFAR-10 nets (dropout kept on at test time, T passes).
+# Extension: MC dropout on the trained CIFAR-10 nets (dropout kept on at test time, T passes).
 # Compares the usual deterministic net (weight scaling) with the MC average:
 # test error vs T, and whether the uncertainty separates errors and OOD inputs (SVHN).
 import argparse

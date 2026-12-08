@@ -1,0 +1,25 @@
+{
+  "sizes": [
+    784,
+    2048,
+    2048,
+    2048,
+    10
+  ],
+  "dropout_in": 1.0,
+  "dropout_hidden": 0.5,
+  "max_norm": 2.0,
+  "l2": 0.0,
+  "lr": 0.01,
+  "lr_decay": 1.0,
+  "momentum": 0.95,
+  "batch_size": 100,
+  "epochs": 100,
+  "n_train": null,
+  "seed": 1,
+  "device": "auto",
+  "name": "fixed_n_p0.5_s1",
+  "out": "results/p_sweep",
+  "save": false,
+  "eval_every": 5
+}

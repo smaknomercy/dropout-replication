@@ -1,0 +1,25 @@
+{
+  "sizes": [
+    784,
+    1024,
+    1024,
+    10
+  ],
+  "dropout_in": 0.8,
+  "dropout_hidden": 0.5,
+  "gaussian": true,
+  "max_norm": 2.0,
+  "l2": 0.0,
+  "lr": 0.03,
+  "lr_decay": 1.0,
+  "momentum": 0.95,
+  "batch_size": 100,
+  "epochs": 300,
+  "n_train": null,
+  "seed": 1,
+  "device": "auto",
+  "name": "gaussian_s1",
+  "out": "results/gaussian_mnist",
+  "save": false,
+  "eval_every": 5
+}

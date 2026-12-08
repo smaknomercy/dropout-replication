@@ -2,13 +2,30 @@ import torch
 import torch.nn as nn
 
 
+class GaussianDropout(nn.Module):
+    # multiplicative N(1, (1-p)/p) noise, same variance as Bernoulli dropout with retention p
+    def __init__(self, p):
+        super().__init__()
+        self.sigma = ((1 - p) / p) ** 0.5
+
+    def forward(self, x):
+        if not self.training or self.sigma == 0:
+            return x
+        return x * (1 + self.sigma * torch.randn_like(x))
+
+
+def dropout(p, gaussian=False):
+    # p is the retention prob (paper convention)
+    return GaussianDropout(p) if gaussian else nn.Dropout(1 - p)
+
+
 class MLP(nn.Module):
     # p_in, p_hidden are retention probs like in the paper (1.0 = no dropout)
-    def __init__(self, sizes, p_in=1.0, p_hidden=1.0):
+    def __init__(self, sizes, p_in=1.0, p_hidden=1.0, gaussian=False):
         super().__init__()
-        layers = [nn.Dropout(1 - p_in)]
+        layers = [dropout(p_in, gaussian)]
         for i in range(len(sizes) - 2):
-            layers += [nn.Linear(sizes[i], sizes[i + 1]), nn.ReLU(), nn.Dropout(1 - p_hidden)]
+            layers += [nn.Linear(sizes[i], sizes[i + 1]), nn.ReLU(), dropout(p_hidden, gaussian)]
         layers.append(nn.Linear(sizes[-2], sizes[-1]))
         self.net = nn.Sequential(*layers)
 
@@ -20,19 +37,20 @@ class ConvNet(nn.Module):
     # CIFAR-10 net from Table 4: conv 96-128-256 (5x5), each ReLU + maxpool 3x3/2, FC 2048-2048-10.
     # p: 6 retention probs for input, conv1, conv2, conv3, fc1, fc2 outputs (paper: .9 .75 .75 .5 .5 .5).
     # ceil_mode pooling gives 32 -> 16 -> 8 -> 4 like cuda-convnet, so fc1 gets 256*4*4 inputs.
-    def __init__(self, p=(1.0,) * 6, channels=(96, 128, 256), fc=(2048, 2048), n_classes=10):
+    def __init__(self, p=(1.0,) * 6, channels=(96, 128, 256), fc=(2048, 2048), n_classes=10,
+                 gaussian=False):
         super().__init__()
         assert len(p) == 6
-        layers = [nn.Dropout(1 - p[0])]
+        layers = [dropout(p[0], gaussian)]
         c_in = 3
         for c, pk in zip(channels, p[1:4]):
             layers += [nn.Conv2d(c_in, c, 5, padding=2), nn.ReLU(),
-                       nn.MaxPool2d(3, 2, ceil_mode=True), nn.Dropout(1 - pk)]
+                       nn.MaxPool2d(3, 2, ceil_mode=True), dropout(pk, gaussian)]
             c_in = c
         layers.append(nn.Flatten())
         d_in = c_in * 4 * 4
         for d, pk in zip(fc, p[4:6]):
-            layers += [nn.Linear(d_in, d), nn.ReLU(), nn.Dropout(1 - pk)]
+            layers += [nn.Linear(d_in, d), nn.ReLU(), dropout(pk, gaussian)]
             d_in = d
         layers.append(nn.Linear(d_in, n_classes))
         self.net = nn.Sequential(*layers)

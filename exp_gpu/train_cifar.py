@@ -25,6 +25,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--variant", choices=VARIANTS, default="all")
     ap.add_argument("--p", type=float, nargs=6, default=None, help="override the variant's probs")
+    ap.add_argument("--gaussian", action="store_true", help="N(1, (1-p)/p) noise instead of Bernoulli")
     ap.add_argument("--max-norm", type=float, default=4.0, help="0 = off")
     ap.add_argument("--l2", type=float, default=0.0)
     ap.add_argument("--lr", type=float, default=0.01)
@@ -57,7 +58,7 @@ def main():
     X_val, y_val = [t.to(device) for t in d["val"]]
     X_test, y_test = [t.to(device) for t in d["test"]]
 
-    model = ConvNet(p=args.p).to(device)
+    model = ConvNet(p=args.p, gaussian=args.gaussian).to(device)
     weights = [p for n, p in model.named_parameters() if n.endswith("weight")]
     biases = [p for n, p in model.named_parameters() if n.endswith("bias")]
     opt = torch.optim.SGD(

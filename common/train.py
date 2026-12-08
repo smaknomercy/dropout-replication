@@ -38,6 +38,7 @@ def main():
     ap.add_argument("--sizes", type=int, nargs="+", default=[784, 1024, 1024, 2048, 10])
     ap.add_argument("--dropout-in", type=float, default=1.0)
     ap.add_argument("--dropout-hidden", type=float, default=1.0)
+    ap.add_argument("--gaussian", action="store_true", help="N(1, (1-p)/p) noise instead of Bernoulli")
     ap.add_argument("--max-norm", type=float, default=None)
     ap.add_argument("--l2", type=float, default=0.0)
     ap.add_argument("--lr", type=float, default=0.1)
@@ -68,7 +69,7 @@ def main():
     X_val, y_val = [t.to(device) for t in d["val"]]
     X_test, y_test = [t.to(device) for t in d["test"]]
 
-    model = MLP(args.sizes, args.dropout_in, args.dropout_hidden).to(device)
+    model = MLP(args.sizes, args.dropout_in, args.dropout_hidden, args.gaussian).to(device)
     weights = [p for n, p in model.named_parameters() if n.endswith("weight")]
     biases = [p for n, p in model.named_parameters() if n.endswith("bias")]
     opt = torch.optim.SGD(

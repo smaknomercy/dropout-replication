@@ -1,6 +1,6 @@
 # Results
 
-Paper: Srivastava et al. (2014). "–" means not done yet.
+Paper: Srivastava et al. (2014). "–" means the paper gives no number.
 
 ## Table 9: MNIST, 784-1024-1024-2048-10 (CPU)
 
@@ -57,11 +57,38 @@ Not part of the paper (Gal & Ghahramani, 2016). Nets from Table 4, T = 20 stocha
 
 ## Fig. 9: choosing p (GPU)
 
-– (`report/figures/p_sweep.png`)
+MNIST, hidden-layer dropout only (no input dropout), max-norm 2, momentum 0.95, 100 epochs, 1 seed.
+lr picked separately for every run with a 20-epoch sweep over {0.001, 0.003, 0.01, 0.03}, because p = 0.1 collapses to chance with lr 0.03.
+Errors at the last epoch, as in `report/figures/p_sweep.png` (`results/p_sweep/summary.csv`).
+
+| p | (a) n fixed: lr | train, % | test, % | (b) pn fixed: widths | lr | train, % | test, % |
+|---|---|---|---|---|---|---|---|
+| 0.1 | 0.003 | 2.91 | 4.09 | 2560-2560-5120 | 0.003 | 1.61 | 2.97 |
+| 0.3 | 0.01 | 0.02 | 1.42 | 853-853-1707 | 0.01 | 0.06 | 1.67 |
+| 0.5 | 0.01 | 0.00 | 1.44 | 512-512-1024 | 0.03 | 0.15 | 1.65 |
+| 0.7 | 0.01 | 0.02 | 1.64 | 366-366-731 | 0.01 | 0.00 | 1.50 |
+| 0.9 | 0.03 | 0.00 | 1.48 | 284-284-569 | 0.01 | 0.02 | 1.58 |
+
+- (a) With n fixed, small p underfits: at p = 0.1 even the train error is 2.9%. For p ≥ 0.3 the test error stays around 1.4–1.6%, a flat region like in the paper.
+- (b) Keeping pn fixed makes the p = 0.1 net wider and brings its test error down from 4.09% to 2.97% (paper: 2.7% to 1.7%).
+- With one seed the differences between p = 0.3…0.9 (≈ 0.2%) are within noise, so we can't confirm the optimum near p ≈ 0.6 that the paper reports for (b).
+- The p = 0.1 nets were still improving at epoch 100 (best val at the last epoch), so they are probably undertrained.
 
 ## Fig. 10: training set size (CPU)
 
-– (`report/figures/data_size.png`)
+784-1024-1024-2048-10, max-norm 2 for both nets, dropout 0.8 input / 0.5 hidden, 30k updates for every size, 1 seed.
+Test error, %, at the epoch with the best validation error (`report/figures/data_size.png`, `results/data_size/summary.csv`).
+
+| Train size | 100 | 500 | 1K | 5K | 10K | 50K |
+|---|---|---|---|---|---|---|
+| No dropout | 35.51 | 11.83 | 8.95 | 3.96 | 2.86 | 1.66 |
+| Dropout | 24.92 | 7.38 | 6.01 | 3.25 | 2.42 | 1.48 |
+| Gain, points | 10.6 | 4.5 | 2.9 | 0.7 | 0.4 | 0.2 |
+| Gain, relative | 30% | 38% | 33% | 18% | 15% | 11% |
+
+- Dropout helps for every size, and the relative gain goes down as the training set grows, which matches the paper for sizes above 1K.
+- Not reproduced: the paper sees no gain for the smallest sets (100 and 500), we get the biggest gain there.
+- Possible reasons: we use input dropout (0.8), which works like data augmentation and should matter most for tiny sets; both nets are early-stopped on a 10K validation set, which is much larger than the training set for n = 100 and 500. One seed and one random subset per size, so the small-n numbers are noisy.
 
 ## Fig. 11: Monte Carlo vs weight scaling (CPU)
 
@@ -101,4 +128,5 @@ Synthetic data, n = 1000, d = 20, feature scales from 0.3 to 3, p = 0.5 (`report
 - Learning rates are not given in the paper, we picked them on the validation set (`results/lr_sweep`, 200 epochs, one seed). Dropout nets diverged for lr ≥ 0.1, so all of them use 0.03.
 - Table 9: 500k updates instead of 1M, only 4 of the 6 methods (no L1, no KL-sparsity).
 - Autoencoder: optimizer and number of epochs are not given in the paper, we used Adam for 50 epochs.
+- Fig. 9: lr tuned per p, 100 epochs, one seed, 5 values of p instead of 9.
 - Fig. 11: the paper doesn't say which net it used, we used the dropout + max-norm net from Table 9.

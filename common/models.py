@@ -16,13 +16,40 @@ class MLP(nn.Module):
         return self.net(x)
 
 
+class ConvNet(nn.Module):
+    # CIFAR-10 net from Table 4: conv 96-128-256 (5x5), each ReLU + maxpool 3x3/2, FC 2048-2048-10.
+    # p: 6 retention probs for input, conv1, conv2, conv3, fc1, fc2 outputs (paper: .9 .75 .75 .5 .5 .5).
+    # ceil_mode pooling gives 32 -> 16 -> 8 -> 4 like cuda-convnet, so fc1 gets 256*4*4 inputs.
+    def __init__(self, p=(1.0,) * 6, channels=(96, 128, 256), fc=(2048, 2048), n_classes=10):
+        super().__init__()
+        assert len(p) == 6
+        layers = [nn.Dropout(1 - p[0])]
+        c_in = 3
+        for c, pk in zip(channels, p[1:4]):
+            layers += [nn.Conv2d(c_in, c, 5, padding=2), nn.ReLU(),
+                       nn.MaxPool2d(3, 2, ceil_mode=True), nn.Dropout(1 - pk)]
+            c_in = c
+        layers.append(nn.Flatten())
+        d_in = c_in * 4 * 4
+        for d, pk in zip(fc, p[4:6]):
+            layers += [nn.Linear(d_in, d), nn.ReLU(), nn.Dropout(1 - pk)]
+            d_in = d
+        layers.append(nn.Linear(d_in, n_classes))
+        self.net = nn.Sequential(*layers)
+
+    def forward(self, x):
+        return self.net(x)
+
+
 @torch.no_grad()
 def max_norm_(model, c):
-    # clip incoming weight vector of each hidden unit to norm <= c
-    linears = [m for m in model.modules() if isinstance(m, nn.Linear)]
-    for m in linears[:-1]:
-        norms = m.weight.norm(dim=1, keepdim=True)
-        m.weight.mul_(norms.clamp(max=c) / norms.clamp(min=1e-8))
+    # clip incoming weight vector of each hidden unit (or each conv filter) to norm <= c.
+    # the output layer (last one) is not constrained
+    layers = [m for m in model.modules() if isinstance(m, (nn.Linear, nn.Conv2d))]
+    for m in layers[:-1]:
+        w = m.weight.view(m.weight.shape[0], -1)
+        norms = w.norm(dim=1, keepdim=True)
+        w.mul_(norms.clamp(max=c) / norms.clamp(min=1e-8))
 
 
 if __name__ == "__main__":
@@ -38,3 +65,16 @@ if __name__ == "__main__":
     for m in model.modules():
         if isinstance(m, nn.Linear):
             print(round(m.weight.norm(dim=1).max().item(), 3))
+
+    net = ConvNet(p=(0.9, 0.75, 0.75, 0.5, 0.5, 0.5))
+    print(net)
+    print("params:", sum(p.numel() for p in net.parameters()))
+    print("out:", tuple(net(torch.randn(2, 3, 32, 32)).shape))
+    with torch.no_grad():
+        for m in net.modules():
+            if isinstance(m, (nn.Linear, nn.Conv2d)):
+                m.weight.mul_(100)
+    max_norm_(net, 4.0)
+    for m in net.modules():
+        if isinstance(m, (nn.Linear, nn.Conv2d)):
+            print(type(m).__name__, round(m.weight.flatten(1).norm(dim=1).max().item(), 3))
